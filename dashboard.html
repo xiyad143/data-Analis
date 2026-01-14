@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - iVAS SMS Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --facebook-color: #1877f2;
+            --instagram-color: #e4405f;
+            --whatsapp-color: #25d366;
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+        }
+        
+        body {
+            background: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+        
+        .stat-card.facebook {
+            border-top: 4px solid var(--facebook-color);
+        }
+        
+        .stat-card.instagram {
+            border-top: 4px solid var(--instagram-color);
+        }
+        
+        .stat-card.whatsapp {
+            border-top: 4px solid var(--whatsapp-color);
+        }
+        
+        .service-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85em;
+        }
+        
+        .facebook-badge {
+            background: var(--facebook-color);
+            color: white;
+        }
+        
+        .instagram-badge {
+            background: linear-gradient(45deg, #405de6, #5851db, #833ab4, #c13584, #e1306c, #fd1d1d);
+            color: white;
+        }
+        
+        .whatsapp-badge {
+            background: var(--whatsapp-color);
+            color: white;
+        }
+        
+        .bg-facebook {
+            background-color: var(--facebook-color) !important;
+        }
+        
+        .bg-instagram {
+            background-color: var(--instagram-color) !important;
+        }
+        
+        .bg-whatsapp {
+            background-color: var(--whatsapp-color) !important;
+        }
+        
+        .text-facebook {
+            color: var(--facebook-color) !important;
+        }
+        
+        .text-instagram {
+            color: var(--instagram-color) !important;
+        }
+        
+        .text-whatsapp {
+            color: var(--whatsapp-color) !important;
+        }
+        
+        .country-flag {
+            width: 20px;
+            height: 15px;
+            display: inline-block;
+            margin-right: 8px;
+            border-radius: 2px;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(0,0,0,0.02);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(52, 152, 219, .3);
+            border-radius: 50%;
+            border-top-color: var(--secondary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .refresh-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        
+        .last-update {
+            font-size: 0.85em;
+            color: #6c757d;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* Country cards */
+        .country-card {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .country-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1) !important;
+        }
+        
+        /* Service progress bars */
+        .service-progress {
+            height: 5px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .service-progress .facebook-bar {
+            background-color: var(--facebook-color);
+        }
+        
+        .service-progress .instagram-bar {
+            background-color: var(--instagram-color);
+        }
+        
+        .service-progress .whatsapp-bar {
+            background-color: var(--whatsapp-color);
+        }
+        
+        /* Data tables */
+        .data-table th {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            z-index: 10;
+        }
+        
+        /* Empty state */
+        .empty-state {
+            padding: 40px 20px;
+            text-align: center;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-sms me-2"></i>
+                <strong>iVAS SMS Analyzer</strong>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/dashboard">
+                            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="refreshData()">
+                            <i class="fas fa-sync-alt me-1"></i>Refresh
+                        </a>
+                    </li>
+                </ul>
+                <div class="navbar-text">
+                    <span class="last-update me-3" id="lastUpdate">Loading...</span>
+                    <span class="badge bg-light text-dark me-2" id="connectionStatus">
+                        <span class="loading"></span> Connecting
+                    </span>
+                    <a href="/logout" class="btn btn-sm btn-outline-light">
+                        <i class="fas fa-sign-out-alt me-1"></i>Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <!-- Stats Cards -->
+        <div class="row mb-4" id="statsCards">
+            <div class="col-md-3">
+                <div class="card stat-card facebook">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Facebook SMS</h6>
+                                <h2 class="card-title" id="facebookCount">0</h2>
+                            </div>
+                            <i class="fab fa-facebook fa-3x text-facebook"></i>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">Last 5 min: <span id="facebookRecent">0</span></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card instagram">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Instagram SMS</h6>
+                                <h2 class="card-title" id="instagramCount">0</h2>
+                            </div>
+                            <i class="fab fa-instagram fa-3x text-instagram"></i>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">Last 5 min: <span id="instagramRecent">0</span></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card whatsapp">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">WhatsApp SMS</h6>
+                                <h2 class="card-title" id="whatsappCount">0</h2>
+                            </div>
+                            <i class="fab fa-whatsapp fa-3x text-whatsapp"></i>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">Last 5 min: <span id="whatsappRecent">0</span></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="card stat-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Total Countries</h6>
+                                <h2 class="card-title" id="countryCount">0</h2>
+                            </div>
+                            <i class="fas fa-globe-americas fa-3x text-primary"></i>
+                        </div>
+                        <div class="mt-3">
+                            <small class="text-muted">Active ranges: <span id="activeRanges">0</span></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts and Recent Data -->
+        <div class="row mb-4">
+            <!-- Service Distribution Chart -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-pie me-2"></i>Service Distribution
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="serviceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent SMS Table -->
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history me-2"></i>Recent SMS (Last 5 Minutes)
+                        </h5>
+                        <span class="badge bg-primary" id="recentCount">0</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-hover mb-0 data-table">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th width="30%">SID</th>
+                                        <th width="25%">Service</th>
+                                        <th width="25%">Country</th>
+                                        <th width="20%">Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentTable">
+                                    <!-- Data will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Country Analysis -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-flag me-2"></i>Country Analysis
+                        </h5>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="sortCountries('total')">
+                                <i class="fas fa-sort-amount-down"></i> Total
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="sortCountries('facebook')">
+                                <i class="fab fa-facebook"></i> FB
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="sortCountries('instagram')">
+                                <i class="fab fa-instagram"></i> IG
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="sortCountries('whatsapp')">
+                                <i class="fab fa-whatsapp"></i> WA
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="countryAnalysis">
+                            <!-- Country cards will be loaded here -->
+                            <div class="col-12 empty-state">
+                                <i class="fas fa-globe-americas"></i>
+                                <h5>Loading country data...</h5>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed SMS Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list me-2"></i>All SMS Data
+                        </h5>
+                        <div>
+                            <span class="badge bg-secondary me-2" id="totalSMS">0 SMS</span>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                                <label class="form-check-label" for="autoRefresh">Auto-refresh (60s)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                            <table class="table table-hover mb-0 data-table">
+                                <thead class="bg-light sticky-top">
+                                    <tr>
+                                        <th width="10%">#</th>
+                                        <th width="15%">SID</th>
+                                        <th width="15%">Service</th>
+                                        <th width="25%">Message</th>
+                                        <th width="15%">Country</th>
+                                        <th width="10%">Range</th>
+                                        <th width="10%">Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="detailedTable">
+                                    <tr>
+                                        <td colspan="7" class="text-center py-4">
+                                            <div class="loading mx-auto"></div>
+                                            <p class="mt-2 mb-0 text-muted">Loading SMS data...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refresh Button -->
+    <button class="btn btn-primary refresh-btn" onclick="refreshData()" id="refreshBtn">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        let serviceChart = null;
+        let refreshInterval = null;
+        let isRefreshing = false;
+        let allCountriesData = {};
+        let currentCountrySort = 'total';
+        
+        // Initialize Toastr
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-top-right",
+            "timeOut": "3000"
+        };
+        
+        // Check login status
+        function checkLogin() {
+            $.get('/status', function(data) {
+                if (!data.loggedIn) {
+                    toastr.error('Please login first');
+                    setTimeout(() => window.location.href = '/login', 2000);
+                    return false;
+                }
+                return true;
+            }).fail(function() {
+                toastr.error('Cannot connect to server');
+                setTimeout(() => window.location.href = '/', 3000);
+            });
+        }
+        
+        // Refresh data
+        async function refreshData() {
+            if (isRefreshing) {
+                toastr.info('Already refreshing...');
+                return;
+            }
+            
+            isRefreshing = true;
+            const btn = $('#refreshBtn');
+            const icon = btn.find('i');
+            const originalIcon = icon.attr('class');
+            
+            // Show loading state
+            icon.attr('class', 'fas fa-spinner fa-spin');
+            btn.prop('disabled', true);
+            
+            try {
+                const response = await fetch('/api/refresh-data');
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateDashboard(data);
+                    toastr.success('Data refreshed successfully');
+                } else {
+                    toastr.error('Error: ' + data.error);
+                    if (data.error.includes('Not logged in')) {
+                        setTimeout(() => window.location.href = '/login', 2000);
+                    }
+                }
+            } catch (error) {
+                toastr.error('Network error: ' + error.message);
+            } finally {
+                // Restore button state
+                icon.attr('class', originalIcon);
+                btn.prop('disabled', false);
+                isRefreshing = false;
+            }
+        }
+        
+        // Update dashboard with data
+        function updateDashboard(data) {
+            // Store countries data for sorting
+            allCountriesData = data.countries || {};
+            
+            // Update stats
+            const facebookData = data.allData ? data.allData.filter(item => item.service === 'Facebook') : [];
+            const instagramData = data.allData ? data.allData.filter(item => item.service === 'Instagram') : [];
+            const whatsappData = data.allData ? data.allData.filter(item => item.service === 'WhatsApp') : [];
+            
+            $('#facebookCount').text(facebookData.length);
+            $('#instagramCount').text(instagramData.length);
+            $('#whatsappCount').text(whatsappData.length);
+            $('#countryCount').text(Object.keys(data.countries || {}).length);
+            $('#totalSMS').text(data.total + ' SMS');
+            $('#recentCount').text(data.recentData ? data.recentData.length : 0);
+            
+            // Update recent counts
+            if (data.recentData && data.allData) {
+                const recentSids = new Set(data.recentData.map(item => item.sid));
+                $('#facebookRecent').text(facebookData.filter(item => recentSids.has(item.sid)).length);
+                $('#instagramRecent').text(instagramData.filter(item => recentSids.has(item.sid)).length);
+                $('#whatsappRecent').text(whatsappData.filter(item => recentSids.has(item.sid)).length);
+            }
+            
+            // Update active ranges
+            if (data.allData) {
+                const uniqueRanges = new Set(data.allData.map(item => item.range).filter(r => r && r !== 'N/A'));
+                $('#activeRanges').text(uniqueRanges.size);
+            }
+            
+            // Update last update time
+            $('#lastUpdate').text('Last update: ' + (data.lastUpdate || ''));
+            
+            // Update service chart
+            if (data.topServices) {
+                updateServiceChart(data.topServices);
+            }
+            
+            // Update recent table
+            if (data.recentData) {
+                updateRecentTable(data.recentData);
+            }
+            
+            // Update country analysis
+            if (data.countries) {
+                updateCountryAnalysis(data.countries);
+            }
+            
+            // Update detailed table
+            if (data.allData) {
+                updateDetailedTable(data.allData);
+            }
+            
+            // Update connection status
+            $('#connectionStatus').html('<i class="fas fa-check-circle me-1"></i> Connected');
+            $('#connectionStatus').removeClass('bg-warning').addClass('bg-success');
+        }
+        
+        // Update service distribution chart
+        function updateServiceChart(services) {
+            const ctx = document.getElementById('serviceChart');
+            if (!ctx) return;
+            
+            const labels = services.map(s => s[0]);
+            const counts = services.map(s => s[1]);
+            
+            // Define colors for each service
+            const backgroundColors = labels.map(label => {
+                switch(label.toLowerCase()) {
+                    case 'facebook': return '#1877f2';
+                    case 'instagram': return '#e4405f';
+                    case 'whatsapp': return '#25d366';
+                    default: return '#6c757d';
+                }
+            });
+            
+            if (serviceChart) {
+                serviceChart.destroy();
+            }
+            
+            serviceChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: backgroundColors,
+                        borderWidth: 1,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true,
+                                pointStyle: 'circle'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${value} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Update recent SMS table
+        function updateRecentTable(data) {
+            const tbody = $('#recentTable');
+            tbody.empty();
+            
+            if (!data || data.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="4" class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p class="mb-0">No recent SMS in the last 5 minutes</p>
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            data.slice(0, 10).forEach((item, index) => {
+                const serviceClass = getServiceClass(item.service);
+                const time = item.timestamp ? item.timestamp.split(' ')[1] : 'N/A';
+                
+                const row = `
+                    <tr>
+                        <td>
+                            <small class="text-muted">${index + 1}.</small>
+                            <code class="ms-2">${truncateText(item.sid, 10)}</code>
+                        </td>
+                        <td>
+                            <span class="service-badge ${serviceClass}">
+                                ${item.service || 'Unknown'}
+                            </span>
+                        </td>
+                        <td>
+                            <i class="fas fa-flag text-muted me-1"></i>
+                            ${item.country || 'Unknown'}
+                        </td>
+                        <td>
+                            <small class="text-muted">${time}</small>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        }
+        
+        // Update country analysis
+        function updateCountryAnalysis(countries) {
+            const container = $('#countryAnalysis');
+            container.empty();
+            
+            if (!countries || Object.keys(countries).length === 0) {
+                container.append(`
+                    <div class="col-12 empty-state">
+                        <i class="fas fa-globe-americas"></i>
+                        <h5>No country data available</h5>
+                    </div>
+                `);
+                return;
+            }
+            
+            // Convert countries object to array and sort
+            let countriesArray = Object.entries(countries).map(([country, items]) => {
+                const facebookCount = items.filter(i => i.service === 'Facebook').length;
+                const instagramCount = items.filter(i => i.service === 'Instagram').length;
+                const whatsappCount = items.filter(i => i.service === 'WhatsApp').length;
+                const total = items.length;
+                
+                return {
+                    country,
+                    items,
+                    facebookCount,
+                    instagramCount,
+                    whatsappCount,
+                    total
+                };
+            });
+            
+            // Sort based on current sort method
+            countriesArray.sort((a, b) => {
+                switch(currentCountrySort) {
+                    case 'facebook':
+                        return b.facebookCount - a.facebookCount;
+                    case 'instagram':
+                        return b.instagramCount - a.instagramCount;
+                    case 'whatsapp':
+                        return b.whatsappCount - a.whatsappCount;
+                    default: // 'total'
+                        return b.total - a.total;
+                }
+            });
+            
+            // Display countries
+            countriesArray.forEach((countryData, index) => {
+                const { country, total, facebookCount, instagramCount, whatsappCount } = countryData;
+                
+                // Get country flag emoji
+                const flagEmoji = getFlagEmoji(country);
+                
+                // Calculate percentages
+                const facebookPercent = total > 0 ? Math.round((facebookCount / total) * 100) : 0;
+                const instagramPercent = total > 0 ? Math.round((instagramCount / total) * 100) : 0;
+                const whatsappPercent = total > 0 ? Math.round((whatsappCount / total) * 100) : 0;
+                
+                const card = `
+                    <div class="col-md-3 mb-3">
+                        <div class="card country-card h-100" onclick="viewCountryData('${country}')">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">
+                                    ${flagEmoji} ${country}
+                                    <span class="badge bg-primary float-end">${total}</span>
+                                </h6>
+                                
+                                <div class="service-progress mb-2">
+                                    <div class="facebook-bar" style="width: ${facebookPercent}%; height: 5px; float: left;"></div>
+                                    <div class="instagram-bar" style="width: ${instagramPercent}%; height: 5px; float: left;"></div>
+                                    <div class="whatsapp-bar" style="width: ${whatsappPercent}%; height: 5px; float: left;"></div>
+                                </div>
+                                
+                                <div class="row text-center mt-3">
+                                    <div class="col-4">
+                                        <small class="text-facebook d-block">
+                                            <i class="fab fa-facebook"></i>
+                                        </small>
+                                        <span class="fw-bold">${facebookCount}</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-instagram d-block">
+                                            <i class="fab fa-instagram"></i>
+                                        </small>
+                                        <span class="fw-bold">${instagramCount}</span>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-whatsapp d-block">
+                                            <i class="fab fa-whatsapp"></i>
+                                        </small>
+                                        <span class="fw-bold">${whatsappCount}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.append(card);
+            });
+        }
+        
+        // Update detailed table
+        function updateDetailedTable(data) {
+            const tbody = $('#detailedTable');
+            tbody.empty();
+            
+            if (!data || data.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <h5>No SMS data available</h5>
+                            <p class="mb-0">Try refreshing the data</p>
+                        </td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            data.forEach((item, index) => {
+                const serviceClass = getServiceClass(item.service);
+                const time = item.timestamp ? item.timestamp.split(' ')[1] : 'N/A';
+                
+                const row = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>
+                            <code title="${item.sid || ''}">${truncateText(item.sid, 12)}</code>
+                        </td>
+                        <td>
+                            <span class="service-badge ${serviceClass}">
+                                ${item.service || 'Unknown'}
+                            </span>
+                        </td>
+                        <td>
+                            <small title="${item.message || ''}">${truncateText(item.message, 40)}</small>
+                        </td>
+                        <td>
+                            <i class="fas fa-flag text-muted me-1"></i>
+                            ${item.country || 'Unknown'}
+                        </td>
+                        <td>
+                            <small class="text-muted">${item.range || 'N/A'}</small>
+                        </td>
+                        <td>
+                            <small class="text-muted">${time}</small>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        }
+        
+        // View country-specific data
+        function viewCountryData(country) {
+            toastr.info(`Loading data for ${country}...`);
+            
+            $.get(`/api/country/${country}`, function(data) {
+                if (data.success) {
+                    // Create a modal to show country data
+                    const modalHtml = `
+                        <div class="modal fade" id="countryModal" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-flag me-2"></i>${country} - SMS Data
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-4">
+                                                <div class="card">
+                                                    <div class="card-body text-center">
+                                                        <h6>Total SMS</h6>
+                                                        <h3>${data.count}</h3>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>SID</th>
+                                                        <th>Service</th>
+                                                        <th>Message</th>
+                                                        <th>Time</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    ${data.data.map(item => `
+                                                        <tr>
+                                                            <td><code>${truncateText(item.sid, 10)}</code></td>
+                                                            <td><span class="service-badge ${getServiceClass(item.service)}">${item.service}</span></td>
+                                                            <td><small>${truncateText(item.message, 30)}</small></td>
+                                                            <td><small>${item.timestamp ? item.timestamp.split(' ')[1] : ''}</small></td>
+                                                        </tr>
+                                                    `).join('')}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Remove existing modal if any
+                    $('.modal-backdrop').remove();
+                    $('.modal').remove();
+                    
+                    // Add new modal
+                    $('body').append(modalHtml);
+                    
+                    // Show modal
+                    const modal = new bootstrap.Modal(document.getElementById('countryModal'));
+                    modal.show();
+                } else {
+                    toastr.error('Error: ' + data.error);
+                }
+            }).fail(function() {
+                toastr.error('Failed to load country data');
+            });
+        }
+        
+        // Sort countries
+        function sortCountries(method) {
+            currentCountrySort = method;
+            if (Object.keys(allCountriesData).length > 0) {
+                updateCountryAnalysis(allCountriesData);
+            }
+        }
+        
+        // Helper functions
+        function getServiceClass(service) {
+            if (!service) return 'bg-secondary';
+            switch(service.toLowerCase()) {
+                case 'facebook': return 'facebook-badge';
+                case 'instagram': return 'instagram-badge';
+                case 'whatsapp': return 'whatsapp-badge';
+                default: return 'bg-secondary';
+            }
+        }
+        
+        function truncateText(text, maxLength) {
+            if (!text) return '';
+            if (text.length <= maxLength) return text;
+            return text.substring(0, maxLength) + '...';
+        }
+        
+        function getFlagEmoji(country) {
+            if (!country || country === 'Unknown') return '🏴';
+            
+            // Simple flag emoji mapping for common countries
+            const flagMap = {
+                'US': '🇺🇸', 'USA': '🇺🇸', 'United States': '🇺🇸',
+                'UK': '🇬🇧', 'United Kingdom': '🇬🇧', 'GB': '🇬🇧',
+                'CA': '🇨🇦', 'Canada': '🇨🇦',
+                'AU': '🇦🇺', 'Australia': '🇦🇺',
+                'IN': '🇮🇳', 'India': '🇮🇳',
+                'BD': '🇧🇩', 'Bangladesh': '🇧🇩',
+                'PK': '🇵🇰', 'Pakistan': '🇵🇰',
+                'NG': '🇳🇬', 'Nigeria': '🇳🇬',
+                'ZA': '🇿🇦', 'South Africa': '🇿🇦',
+                'EG': '🇪🇬', 'Egypt': '🇪🇬',
+                'SA': '🇸🇦', 'Saudi Arabia': '🇸🇦',
+                'AE': '🇦🇪', 'United Arab Emirates': '🇦🇪',
+                'PH': '🇵🇭', 'Philippines': '🇵🇭',
+                'ID': '🇮🇩', 'Indonesia': '🇮🇩',
+                'MY': '🇲🇾', 'Malaysia': '🇲🇾',
+                'SG': '🇸🇬', 'Singapore': '🇸🇬',
+                'BR': '🇧🇷', 'Brazil': '🇧🇷',
+                'MX': '🇲🇽', 'Mexico': '🇲🇽',
+                'FR': '🇫🇷', 'France': '🇫🇷',
+                'DE': '🇩🇪', 'Germany': '🇩🇪',
+                'IT': '🇮🇹', 'Italy': '🇮🇹',
+                'ES': '🇪🇸', 'Spain': '🇪🇸',
+                'RU': '🇷🇺', 'Russia': '🇷🇺',
+                'CN': '🇨🇳', 'China': '🇨🇳',
+                'JP': '🇯🇵', 'Japan': '🇯🇵',
+                'KR': '🇰🇷', 'South Korea': '🇰🇷'
+            };
+            
+            // Try exact match first
+            if (flagMap[country]) return flagMap[country];
+            
+            // Try country code (first 2 letters)
+            const countryCode = country.substring(0, 2).toUpperCase();
+            if (flagMap[countryCode]) return flagMap[countryCode];
+            
+            // Try to find by partial match
+            for (const [key, flag] of Object.entries(flagMap)) {
+                if (country.toLowerCase().includes(key.toLowerCase())) {
+                    return flag;
+                }
+            }
+            
+            return '🏴'; // Default flag
+        }
+        
+        // Auto-refresh functionality
+        function setupAutoRefresh() {
+            const autoRefreshCheckbox = $('#autoRefresh');
+            
+            autoRefreshCheckbox.change(function() {
+                if (this.checked) {
+                    startAutoRefresh();
+                } else {
+                    stopAutoRefresh();
+                }
+            });
+            
+            if (autoRefreshCheckbox.prop('checked')) {
+                startAutoRefresh();
+            }
+        }
+        
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(refreshData, 60000); // 60 seconds
+            toastr.info('Auto-refresh enabled (60s)');
+        }
+        
+        function stopAutoRefresh() {
+            if (refreshInterval) {
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+                toastr.info('Auto-refresh disabled');
+            }
+        }
+        
+        // Initialize
+        $(document).ready(function() {
+            // Check login first
+            checkLogin();
+            
+            // Load initial data
+            refreshData();
+            
+            // Setup auto-refresh
+            setupAutoRefresh();
+            
+            // Update connection status periodically
+            setInterval(() => {
+                $.get('/status', function(data) {
+                    if (data.loggedIn) {
+                        $('#connectionStatus').html('<i class="fas fa-check-circle me-1"></i> Connected');
+                        $('#connectionStatus').removeClass('bg-warning').addClass('bg-success');
+                    } else {
+                        $('#connectionStatus').html('<i class="fas fa-exclamation-triangle me-1"></i> Disconnected');
+                        $('#connectionStatus').removeClass('bg-success').addClass('bg-warning');
+                    }
+                });
+            }, 30000);
+        });
+        
+        // Handle page visibility change
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && $('#autoRefresh').prop('checked')) {
+                refreshData();
+            }
+        });
+        
+        // Handle beforeunload
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+    </script>
+</body>
+</html>

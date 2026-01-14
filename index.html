@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iVAS SMS Data Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --facebook-color: #1877f2;
+            --instagram-color: #e4405f;
+            --whatsapp-color: #25d366;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-gradient {
+            background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-gradient:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .stat-card {
+            border-left: 5px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateX(5px);
+        }
+        
+        .border-left-facebook {
+            border-left-color: var(--facebook-color) !important;
+        }
+        
+        .border-left-instagram {
+            border-left-color: var(--instagram-color) !important;
+        }
+        
+        .border-left-whatsapp {
+            border-left-color: var(--whatsapp-color) !important;
+        }
+        
+        .text-facebook {
+            color: var(--facebook-color) !important;
+        }
+        
+        .text-instagram {
+            color: var(--instagram-color) !important;
+        }
+        
+        .text-whatsapp {
+            color: var(--whatsapp-color) !important;
+        }
+        
+        .facebook-badge {
+            background: var(--facebook-color);
+            color: white;
+        }
+        
+        .instagram-badge {
+            background: linear-gradient(45deg, #405de6, #5851db, #833ab4, #c13584, #e1306c, #fd1d1d);
+            color: white;
+        }
+        
+        .whatsapp-badge {
+            background: var(--whatsapp-color);
+            color: white;
+        }
+        
+        .service-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: rgba(0, 0, 0, 0.2);">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-sms me-2"></i>
+                <strong>iVAS SMS Analyzer</strong>
+            </a>
+            <div id="loginStatus" class="navbar-text">
+                <!-- Login status will be loaded here -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="glass-card p-5 text-center mb-5">
+                    <h1 class="display-4 fw-bold mb-4">
+                        <i class="fas fa-chart-line text-primary"></i>
+                        iVAS SMS Data Analyzer
+                    </h1>
+                    <p class="lead mb-4">
+                        Real-time monitoring and analysis of Facebook, Instagram, and WhatsApp SMS traffic from iVAS platform
+                    </p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-card p-3 bg-light border-left-facebook">
+                                <i class="fab fa-facebook fa-2x text-facebook mb-2"></i>
+                                <h3 class="mb-0">Facebook</h3>
+                                <p class="text-muted">Real-time SMS monitoring</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-card p-3 bg-light border-left-instagram">
+                                <i class="fab fa-instagram fa-2x text-instagram mb-2"></i>
+                                <h3 class="mb-0">Instagram</h3>
+                                <p class="text-muted">Live traffic analysis</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="stat-card p-3 bg-light border-left-whatsapp">
+                                <i class="fab fa-whatsapp fa-2x text-whatsapp mb-2"></i>
+                                <h3 class="mb-0">WhatsApp</h3>
+                                <p class="text-muted">SMS pattern detection</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <a href="/login" class="btn btn-gradient btn-lg me-3">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login with Cookies
+                        </a>
+                        <a href="/dashboard" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Features -->
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="glass-card p-4 h-100">
+                            <div class="service-icon bg-primary text-white mb-3">
+                                <i class="fas fa-filter"></i>
+                            </div>
+                            <h4>Smart Filtering</h4>
+                            <p class="text-muted">Automatically filters Facebook, Instagram, and WhatsApp SMS only</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="glass-card p-4 h-100">
+                            <div class="service-icon bg-success text-white mb-3">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h4>Real-time Analytics</h4>
+                            <p class="text-muted">Live charts and statistics updated every minute</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-4">
+                        <div class="glass-card p-4 h-100">
+                            <div class="service-icon bg-warning text-white mb-3">
+                                <i class="fas fa-globe-americas"></i>
+                            </div>
+                            <h4>Country Analysis</h4>
+                            <p class="text-muted">Breakdown by country and live ranges</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 text-white" style="background: rgba(0, 0, 0, 0.2);">
+        <div class="container">
+            <p class="mb-0">
+                <i class="fas fa-code"></i> Built with Express.js & Bootstrap | 
+                <i class="fas fa-sync-alt"></i> Auto-refresh enabled |
+                <span id="currentTime" class="badge bg-light text-dark ms-2"></span>
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = 
+                now.toLocaleTimeString('en-US', {hour12: true});
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+        
+        // Check login status
+        function checkLoginStatus() {
+            $.get('/status', function(data) {
+                const statusDiv = $('#loginStatus');
+                if (data.loggedIn) {
+                    statusDiv.html(`
+                        <span class="badge bg-success">
+                            <i class="fas fa-check-circle me-1"></i> Logged In
+                        </span>
+                        <a href="/logout" class="btn btn-sm btn-outline-light ms-2">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    `);
+                } else {
+                    statusDiv.html(`
+                        <span class="badge bg-warning">
+                            <i class="fas fa-exclamation-triangle me-1"></i> Not Logged In
+                        </span>
+                    `);
+                }
+            }).fail(function() {
+                $('#loginStatus').html(`
+                    <span class="badge bg-danger">
+                        <i class="fas fa-times-circle me-1"></i> API Error
+                    </span>
+                `);
+            });
+        }
+        
+        $(document).ready(function() {
+            checkLoginStatus();
+            
+            // Initialize toastr
+            toastr.options = {
+                "closeButton": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "timeOut": "3000"
+            };
+            
+            // Check for URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('error')) {
+                toastr.error(urlParams.get('error'));
+            }
+            if (urlParams.get('success')) {
+                toastr.success(urlParams.get('success'));
+            }
+        });
+    </script>
+</body>
+</html>
